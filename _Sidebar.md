@@ -3,6 +3,7 @@
 - [Home](Home)
 - [Block Brush](Block-Brush)
 - [Block Box](Block-Box)
+- [Block Painter](Block-Painter)
 - [Color Palette](Color-Palette)
 - [Development Notes](Development-Notes)
   - [Texture Color Analysis](Texture-Color-Analysis)

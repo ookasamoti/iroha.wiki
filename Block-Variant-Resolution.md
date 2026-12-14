@@ -33,6 +33,7 @@
 | `ButtonBlock` | ボタン | `_button` |
 | `IronBarsBlock` | 板ガラス・鉄格子 | `_pane` |
 | `CarpetBlock` | カーペット | `_carpet` |
+| `ShelfBlock` | 棚 | `_shelf` |
 
 ドア（`DoorBlock`）は2マスで1つのブロックなので、形の対応付けの対象外です（そもそも塗り替えの対象外）。
 
@@ -65,6 +66,8 @@ COBBLED_DEEPSLATE = familyBuilder(Blocks.COBBLED_DEEPSLATE)
 | `_planks` / `_wool` / `_block` を外した名前 | `oak_planks` → `oak_fence`、`white_wool` → `white_carpet` |
 | 末尾の `s` を外した名前 | `stone_bricks` → `stone_brick_stairs`、`nether_bricks` → `nether_brick_fence` |
 
+棚はバニラのブロックファミリーに入っていないので、必ずこちらで見つかります（`oak_planks` → `oak_shelf`、`crimson_planks` → `crimson_shelf`）。
+
 名前空間（`minecraft:`、Mod ID）は素材ブロックと同じものを使います。
 
 ## バリアント → 素材（`findBase`）
@@ -77,7 +80,10 @@ COBBLED_DEEPSLATE = familyBuilder(Blocks.COBBLED_DEEPSLATE)
    - `name`、`name + s`、`name + _planks`、`name + _wool`、`name + _block`
    - 例：`cherry_stairs` → `cherry_planks`、`stone_brick_stairs` → `stone_bricks`
 
-命名規則で見つけた候補は、**その候補から `findVariant` すると元のブロックに戻る場合だけ** 採用します。名前が偶然一致しただけの別ブロックを素材と取り違えないためです。存在しない ID は空気として返ってくるので、その誤検出もこの確認で除外できます。
+命名規則で見つけた候補は、次の両方を満たす場合だけ採用します。
+
+- **フルブロックである**（操作判定がフルキューブ）。素材（板材・羊毛・石レンガなど）はどれもフルブロックだが、名前が同じ植物などはそうではない。例：`bamboo_shelf` の候補は `bamboo`（竹の植物）が先に来るが、フルブロックではないので飛ばし、`bamboo_planks` を採用する。存在しない ID は空気として返ってくるので、それもここで除外される
+- **その候補から `findVariant` すると元のブロックに戻る**。名前が偶然一致しただけの別ブロックを素材と取り違えないため
 
 どれでも見つからなければ、ブロック自身を返します。
 
@@ -101,6 +107,9 @@ sourceShape = source の形（無ければ null）
 2. `findVariant(cobbled_deepslate, StairBlock)` → ファミリーから `cobbled_deepslate_stairs`
 3. 塗り替え先の状態を、**同じ名前のプロパティ** に1つずつ写す（`facing`、`half`、`shape`、`waterlogged` など）。値が受け付けられないプロパティは既定値のまま
 4. `Block.updateFromNeighbourShapes` で、周囲に合わせて形を更新する（階段の角の形、フェンス・塀・板ガラスのつながりなど）
+5. 設置する。塗り替え前と後のブロックが **同じ種類のブロックエンティティ** を持つ場合（棚 → 棚）は、中身を引き継ぐ
+   - 塗り替え前のブロックエンティティのデータを保存し、`UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS` を付けて置き換える（コンテナを取り除くときの、中身をばらまく処理を飛ばす）
+   - 新しいブロックエンティティにデータを読み込ませ、クライアントへ同期する
 
 次の場合は何もしません。
 

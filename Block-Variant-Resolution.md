@@ -21,6 +21,8 @@
 
 形はブロックの **クラス** で判定します。ID の名前ではなく `instanceof` で見るので、Mod のブロックでも、バニラのクラスを継承していれば同じ形として扱われます。
 
+一覧は上から順に調べ、最初に当てはまった形をそのブロックの形とします。壁の松明（`WallTorchBlock`）は松明（`TorchBlock`）を継承しているので、子クラスを先に並べています。派生を探すときも「その形のクラスのインスタンスか」ではなく「そのブロックの形（最初に当てはまった形）が一致するか」で比べるので、松明を探して壁の松明を拾うことはありません。
+
 | クラス | 形 | ID の接尾辞 |
 |---|---|---|
 | `StairBlock` | 階段 | `_stairs` |
@@ -29,19 +31,51 @@
 | `FenceBlock` | フェンス | `_fence` |
 | `FenceGateBlock` | フェンスゲート | `_fence_gate` |
 | `TrapDoorBlock` | トラップドア | `_trapdoor` |
-| `BasePressurePlateBlock` | 感圧板 | `_pressure_plate` |
+| `BasePressurePlateBlock` | 感圧板（重量感圧板を含む） | `_pressure_plate` |
 | `ButtonBlock` | ボタン | `_button` |
-| `IronBarsBlock` | 板ガラス・鉄格子 | `_pane` |
+| `IronBarsBlock` | 板ガラス・鉄格子 | `_pane`、`_bars` |
 | `CarpetBlock` | カーペット | `_carpet` |
+| `MossyCarpetBlock` | 淡いモスのカーペット | `_carpet` |
 | `ShelfBlock` | 棚 | `_shelf` |
+| `StandingSignBlock` | 看板 | `_sign` |
+| `WallSignBlock` | 壁の看板 | `_wall_sign` |
+| `CeilingHangingSignBlock` | 吊り看板 | `_hanging_sign` |
+| `WallHangingSignBlock` | 壁の吊り看板 | `_wall_hanging_sign` |
+| `WallTorchBlock` | 壁の松明 | `_wall_torch` |
+| `TorchBlock` | 松明 | `_torch` |
+| `LanternBlock` | ランタン | `_lantern` |
+| `ChainBlock` | 鎖 | `_chain` |
+| `CopperBulbBlock` | 銅の電球 | `_bulb` |
+| `WaterloggedTransparentBlock` | 銅の格子 | `_grate` |
+| `LightningRodBlock` | 避雷針 | `_lightning_rod` |
 
-ドア（`DoorBlock`）は2マスで1つのブロックなので、形の対応付けの対象外です（そもそも塗り替えの対象外）。
+次のものは対象外です。
+
+- ドア（`DoorBlock`）：2マスで1つのブロックなので、そもそも塗り替えの対象外
+- 銅のチェスト・銅のゴーレム像：ラージチェストのつながりや、ゴーレムへの変化など、ブロックごとの仕組みが絡むため
+- 素材が決まらないもの（松明・魂の松明・魂のランタン）：形としては扱う。ピックすると自分自身が登録され、同じ形同士や、素材から決まる派生（銅ブロック → 銅の松明）への塗り替えはできる
 
 ## 素材 → バリアント（`findVariant`）
 
 「素材ブロック `base` の、形 `shape` のブロック」を、次の順で探します。
 
-### 1. バニラのブロックファミリー
+### 1. 個別の対応表
+
+ID の名前から素材がわからないバニラのブロックは、対応表（`EXTRA_BASES`）で直接対応付けています。
+
+| 派生 | 素材 |
+|---|---|
+| 銅の鉄格子・鎖・ランタン・電球・格子・避雷針（各8種） | 同じ酸化段階・錆止めの有無の銅ブロック |
+| ランタン（`lantern`） | 鉄ブロック |
+| 重量感圧板（重） | 鉄ブロック |
+| 重量感圧板（軽） | 金ブロック |
+
+銅は、酸化段階（無し・軽度・中度・重度）と錆止めの有無で8種あります。バニラの `WeatheringCopperCollection`（銅ブロック一式をまとめたもの）を `zipApply` で銅ブロックの一式と突き合わせ、同じ段階のもの同士を対応付けます。
+
+- 例：`waxed_exposed_copper_lantern` ↔ `waxed_exposed_copper`
+- 例：`lightning_rod` ↔ `copper_block`（ID に `copper` を含まないので、名前からは求められない）
+
+### 2. バニラのブロックファミリー
 
 Minecraft には、レシピやモデルのデータ生成用に、素材ブロックとそのバリアントの対応表 `BlockFamilies` があります。
 
@@ -56,7 +90,7 @@ COBBLED_DEEPSLATE = familyBuilder(Blocks.COBBLED_DEEPSLATE)
 
 `BlockFamilies.getFamily(base)` で素材ブロックのファミリーを取り、そのバリアントの中から `shape` のクラスに当てはまるブロックを返します。バニラのブロックはほぼこれで見つかります。
 
-### 2. ID の命名規則
+### 3. ID の命名規則
 
 ファミリーに無いブロック（主に Mod のブロックや、色付きの板ガラス・カーペットなど）は、ID の名前から推測します。素材ブロックの ID から次の名前を作り、それぞれに形の接尾辞を付けた ID のブロックが存在して、かつ形のクラスが合えば採用します。
 
@@ -66,7 +100,9 @@ COBBLED_DEEPSLATE = familyBuilder(Blocks.COBBLED_DEEPSLATE)
 | `_planks` / `_wool` / `_block` を外した名前 | `oak_planks` → `oak_fence`、`white_wool` → `white_carpet` |
 | 末尾の `s` を外した名前 | `stone_bricks` → `stone_brick_stairs`、`nether_bricks` → `nether_brick_fence` |
 
-棚はバニラのブロックファミリーに入っていないので、必ずこちらで見つかります（`oak_planks` → `oak_shelf`、`crimson_planks` → `crimson_shelf`）。
+棚はバニラのブロックファミリーに入っていないので、必ずこちらで見つかります（`oak_planks` → `oak_shelf`、`crimson_planks` → `crimson_shelf`）。鉄の鎖・鉄格子（`iron_block` → `iron_chain`、`iron_bars`）や、銅の松明（`copper_block` → `copper_torch`）もこちらです。
+
+形に接尾辞が複数ある場合（鉄格子の `_pane` と `_bars`）は、すべて試します。
 
 名前空間（`minecraft:`、Mod ID）は素材ブロックと同じものを使います。
 
@@ -75,8 +111,8 @@ COBBLED_DEEPSLATE = familyBuilder(Blocks.COBBLED_DEEPSLATE)
 ピック（ブロックブラシは素材で登録する）と、左クリックの塗り戻し（直前に塗り替えた素材を覚える）で使います。
 
 1. ブロックが上表の形でなければ、そのまま素材とみなす
-2. **ファミリーの逆引き表** を引く。全ファミリーのバリアントのうち、上表の形のものについて「バリアント → 素材」の表を、最初に使うときに一度だけ作っておく（`VARIANT_BASES`）
-3. 見つからなければ命名規則で推測する。ID から形の接尾辞を外した名前 `name` について、次の候補を試す
+2. **逆引き表** を引く。個別の対応表と、全ファミリーのバリアントのうち上表の形のものから「バリアント → 素材」の表を、最初に使うときに一度だけ作っておく（`VARIANT_BASES`）
+3. 見つからなければ命名規則で推測する。ID から形の接尾辞（複数あればそれぞれ）を外した名前 `name` について、次の候補を試す
    - `name`、`name + s`、`name + _planks`、`name + _wool`、`name + _block`
    - 例：`cherry_stairs` → `cherry_planks`、`stone_brick_stairs` → `stone_bricks`
 
@@ -107,7 +143,7 @@ sourceShape = source の形（無ければ null）
 2. `findVariant(cobbled_deepslate, StairBlock)` → ファミリーから `cobbled_deepslate_stairs`
 3. 塗り替え先の状態を、**同じ名前のプロパティ** に1つずつ写す（`facing`、`half`、`shape`、`waterlogged` など）。値が受け付けられないプロパティは既定値のまま
 4. `Block.updateFromNeighbourShapes` で、周囲に合わせて形を更新する（階段の角の形、フェンス・塀・板ガラスのつながりなど）
-5. 設置する。塗り替え前と後のブロックが **同じ種類のブロックエンティティ** を持つ場合（棚 → 棚）は、中身を引き継ぐ
+5. 設置する。塗り替え前と後のブロックが **同じ種類のブロックエンティティ** を持つ場合（棚 → 棚、看板 → 看板）は、中身（棚のアイテム、看板の文字など）を引き継ぐ
    - 塗り替え前のブロックエンティティのデータを保存し、`UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS` を付けて置き換える（コンテナを取り除くときの、中身をばらまく処理を飛ばす）
    - 新しいブロックエンティティにデータを読み込ませ、クライアントへ同期する
 

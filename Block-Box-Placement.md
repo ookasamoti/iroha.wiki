@@ -34,6 +34,7 @@
 | 11 | ブロックエンティティの描画で見た目が決まるブロック（チェスト、銅のゴーレム像など） | ブロックのモデルではなく、アイテムのモデルで表示する | `BlockStateItemModel` |
 | 12 | 斜めの面を持つモデル（植木鉢の植物など） | 上から光が当たっているものとして描く | `BlockStateItemModel` |
 | 13 | 背の低いモデル（ろうそく、焚き火など） | 手に持ったときだけ、上下の中心をブロックの中心まで持ち上げて描く | `BlockStateItemModel` |
+| 14 | 壁の吊り看板 | 横に支えが無くても設置する | `placeFreeWallHangingSign` |
 
 以下、それぞれの詳細です。
 
@@ -147,6 +148,7 @@
   → placeWithoutItem
 それ以外で、ブロックアイテム
   → placeWithItem
+    → 何も置けず、吊り看板のアイテムなら placeFreeWallHangingSign（#14）
 ```
 
 **`placeWithItem`**
@@ -155,12 +157,30 @@
 2. 覚えた状態があれば、設置されたブロックに **名前が同じプロパティ** を写す（#3、#4）。値を受け付けないプロパティは設置で決まった値のまま
 3. `Block.updateFromNeighbourShapes` で、周囲に合わせて形を更新し直す
 
-**`placeWithoutItem`**（`BlockItem.place` の手順をなぞったもの）
+**`placeWithoutItem`**
 
 1. `context.canPlace()`（置き換え可能な場所か）
-2. `getStateForPlacement` で設置時の状態を作り、覚えた状態を写して、周囲に合わせて更新する
-3. `canSurvive`（支えがあるか）と、エンティティと重ならないかを確認する
-4. 設置して、`setPlacedBy` とゲームイベント（`BLOCK_PLACE`）を呼ぶ
+2. `getStateForPlacement` で設置時の状態を作り、覚えた状態を写す
+3. `placeState` で設置する
+
+**`placeState`**（状態が決まったあとの `BlockItem.place` の手順をなぞったもの）
+
+1. 周囲に合わせて状態を更新する
+2. `canSurvive`（支えがあるか）と、エンティティと重ならないかを確認する
+3. 設置して、アイテムのブロックエンティティデータを反映し（`BlockItem.updateCustomBlockEntityTag`）、`setPlacedBy` とゲームイベント（`BLOCK_PLACE`）を呼ぶ
+
+### #14 壁の吊り看板
+
+壁の吊り看板（`WallHangingSignBlock`）は、存在し続けるための条件（`canSurvive`）を持たないので、横に何も無くてもその場に残ります。ところが吊り看板のアイテムは、看板の左右どちらかに **支えになる面か、別の壁の吊り看板** がある場所にしか置きません（`WallHangingSignBlock#canPlace`）。
+
+ブロックボックスでは、まずアイテムと同じ方法（`placeWithItem`）で置き、何も置けなかったときだけ、壁の吊り看板を支え無しで置きます（`placeFreeWallHangingSign`）。
+
+- 壁用のブロックは、吊り看板のアイテム（`StandingAndWallBlockItem`）の protected なフィールド `wallBlock` から取る（`StandingAndWallBlockItemAccessor`）
+- 向きは `WallHangingSignBlock#getStateForPlacement` と同じ決め方：プレイヤーが見ている方向を近い順に見て、クリックした面の軸と違う最初の水平方向の逆向き
+- 水の中なら水浸しにする
+- 残りは `placeState` で置く（置き換え可能な場所か、エンティティと重ならないかは確認する）
+
+天井から吊るす吊り看板（`CeilingHangingSignBlock`）は、上のブロックが無いと壊れる（`canSurvive` で上を確認している）ので、これまでどおりです。
 
 ### #7 看板・吊り看板
 

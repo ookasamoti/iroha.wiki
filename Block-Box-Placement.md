@@ -13,6 +13,9 @@
 | `mixin/MinecraftMixin` | バニラの右クリック処理を横取りする（クライアント） |
 | `blockbrush/item/BlockBrushPainter` | 権限・距離を確認して `BlockBoxPlacer` を呼ぶ（サーバー） |
 | `blockbrush/item/BlockBoxPlacer` | パレットの登録内容を作る・設置する（サーバー） |
+| `mixin/BlockItemMixin` | 覚えた状態を、`BlockItem.place` が置く状態に反映する（サーバー） |
+| `mixin/BlockStateBaseMixin` | 2回目の設置で、`canSurvive` を「残っていられるか」に置き換える（サーバー） |
+| `mixin/WallHangingSignBlockMixin` | 2回目の設置で、壁の吊り看板の `canPlace` を同じく置き換える（サーバー） |
 | `mixin/SignBlockMixin` | 看板の編集画面を開かないようにする（サーバー） |
 | `blockbrush/client/model/SelectedEntryItemModel` | 手に持ったとき、選択中のブロックを描く |
 | `blockbrush/client/model/BlockStateItemModel` | 状態を覚えた登録を、ブロックのモデルで描く |
@@ -23,7 +26,7 @@
 |---|---|---|---|
 | 1 | 向き・接続など、設置で決まるプロパティ | 登録時に既定値に戻し、設置時は設置で決まった値を使う | `normalize` / `isPlacementProperty` |
 | 2 | ハーフブロックの二段重ね | `type=double` だけは「ブロックの種類」として覚える | `isPlacementProperty` |
-| 3 | それ以外のプロパティ（火の消えた焚き火、ろうそくの本数など） | 覚えて、設置後に名前で写し直す | `copyKept` |
+| 3 | それ以外のプロパティ（火の消えた焚き火、ろうそくの本数など） | 覚えて、設置する状態に名前で写してから置く | `copyKept` / `BlockItemMixin` |
 | 4 | 壁付きと床置きで別ブロックになるもの（松明と壁の松明など） | プロパティを **名前で** 写すので、ブロックが違っても引き継げる | `copyKept` |
 | 5 | 旗の模様 | ブロックエンティティから読んで、登録に付ける | `entry` |
 | 6 | 対応するアイテムが無いブロック（植木鉢に入った植物など） | ピックで取れるアイテムで表示し、設置は覚えた状態から直接行う | `entry` / `placeWithoutItem` |
@@ -34,7 +37,7 @@
 | 11 | ブロックエンティティの描画で見た目が決まるブロック（チェスト、銅のゴーレム像など） | ブロックのモデルではなく、アイテムのモデルで表示する | `BlockStateItemModel` |
 | 12 | 斜めの面を持つモデル（植木鉢の植物など） | 上から光が当たっているものとして描く | `BlockStateItemModel` |
 | 13 | 背の低いモデル（ろうそく、焚き火など） | 手に持ったときだけ、上下の中心をブロックの中心まで持ち上げて描く | `BlockStateItemModel` |
-| 14 | 壁の吊り看板 | 横に支えが無くても設置する | `placeFreeWallHangingSign` |
+| 14 | 設置できる場所より、残っていられる場所が広いブロック（ろうそく、壁の吊り看板など） | 通常どおり置けなければ、置いたあと残っていられるかで判定し直して置く | `survivesWithoutSupport` / `BlockStateBaseMixin` / `WallHangingSignBlockMixin` |
 
 以下、それぞれの詳細です。
 
@@ -148,14 +151,18 @@
   → placeWithoutItem
 それ以外で、ブロックアイテム
   → placeWithItem
-    → 何も置けず、吊り看板のアイテムなら placeFreeWallHangingSign（#14）
+何も置けなかったら、設置の判定を緩めて（#14）もう一度同じことをする
 ```
 
 **`placeWithItem`**
 
-1. `BlockItem.place(context)` で、通常のアイテムとまったく同じように設置する（向き・置ける場所・ブロックエンティティのデータ・`setPlacedBy` まで）
-2. 覚えた状態があれば、設置されたブロックに **名前が同じプロパティ** を写す（#3、#4）。値を受け付けないプロパティは設置で決まった値のまま
-3. `Block.updateFromNeighbourShapes` で、周囲に合わせて形を更新し直す
+`BlockItem.place(context)` で、通常のアイテムとまったく同じように設置します（向き・置ける場所・ブロックエンティティのデータ・`setPlacedBy`・効果音まで）。
+
+覚えた状態は `BlockItemMixin` が反映します。`BlockItem.place` の中で設置する状態（`getPlacementState` の戻り値）が決まった直後に、覚えた状態の **名前が同じプロパティ** を写します（#3、#4）。値を受け付けないプロパティは、設置で決まった値のままです。
+
+- 写したあとの状態で、もう一度 `BlockItem#canPlace`（支えがあるか、エンティティと重ならないか）を確かめる。ろうそくの本数が増えて当たり判定が変わる場合などのため。通らなければ設置しない
+- ブロックは最初から最終的な状態で1回だけ置かれる。そのため、`setPlacedBy` や効果音、周囲への更新通知もその状態を見る。ドアのように `setPlacedBy` で2マス目を作るブロックでも、2マス目は最初から同じ状態で作られる（開いたドアなど）
+- この反映は、ブロックボックスで設置している間（`BlockBoxPlacer.isPlacing()`）しか行わない
 
 **`placeWithoutItem`**
 
@@ -169,18 +176,35 @@
 2. `canSurvive`（支えがあるか）と、エンティティと重ならないかを確認する
 3. 設置して、アイテムのブロックエンティティデータを反映し（`BlockItem.updateCustomBlockEntityTag`）、`setPlacedBy` とゲームイベント（`BLOCK_PLACE`）を呼ぶ
 
-### #14 壁の吊り看板
+### #14 設置できる場所より、残っていられる場所が広いブロック
 
-壁の吊り看板（`WallHangingSignBlock`）は、存在し続けるための条件（`canSurvive`）を持たないので、横に何も無くてもその場に残ります。ところが吊り看板のアイテムは、看板の左右どちらかに **支えになる面か、別の壁の吊り看板** がある場所にしか置きません（`WallHangingSignBlock#canPlace`）。
+ブロックには、置けるかどうかの判定と、置いたあと残っていられるかの判定があります。この2つが一致しないブロックがあります。
 
-ブロックボックスでは、まずアイテムと同じ方法（`placeWithItem`）で置き、何も置けなかったときだけ、壁の吊り看板を支え無しで置きます（`placeFreeWallHangingSign`）。
+- **ろうそく**：下に支えのある場所にしか置けない（`canSurvive`）が、置いたあとは下のブロックが無くなっても残る（`updateShape` で支えを確認しない）
+- **壁の吊り看板**：左右どちらかに支えになる面か、別の壁の吊り看板がある場所にしか置けない（`WallHangingSignBlock#canPlace`）が、`canSurvive` を持たないので、横に何も無くても残る
 
-- 壁用のブロックは、吊り看板のアイテム（`StandingAndWallBlockItem`）の protected なフィールド `wallBlock` から取る（`StandingAndWallBlockItemAccessor`）
-- 向きは `WallHangingSignBlock#getStateForPlacement` と同じ決め方：プレイヤーが見ている方向を近い順に見て、クリックした面の軸と違う最初の水平方向の逆向き
-- 水の中なら水浸しにする
-- 残りは `placeState` で置く（置き換え可能な場所か、エンティティと重ならないかは確認する）
+ブロックボックスでは、まず通常どおりに置きます。何も置けなかったときだけ、置ける場所の判定を **「置いたあと残っていられるか」** に置き換えて、もう一度置きます。1回目を通常どおりにしているのは、置ける置き方を優先するためです。例えば吊り看板は、ブロックの下面に置けるなら、天井から吊るす向きを優先します。
 
-天井から吊るす吊り看板（`CeilingHangingSignBlock`）は、上のブロックが無いと壊れる（`canSurvive` で上を確認している）ので、これまでどおりです。
+2回目の間は、設置する位置についてだけ、次の判定を `true` にできるようにしています（`BlockBoxPlacer.survivesWithoutSupport`）。
+
+- `canSurvive`（`BlockStateBaseMixin`）。`getStateForPlacement` の中の確認と、`BlockItem#canPlace` の確認の両方に効く
+- 壁の吊り看板の `canPlace`（`WallHangingSignBlockMixin`）
+
+**残っていられるかの判定**
+
+ブロックは、周りのブロックが変わったときに、残っていられるかを次のどれかで確認します。
+
+1. `updateShape` で空気に変わる（ほとんどのブロック）
+2. `updateShape` でブロックティックを予約し、ティックで壊れる（サボテン、サトウキビなど）
+3. `neighborChanged` で壊れる（レール、リピーターなど）
+
+そこで、周り6方向それぞれのいまのブロックについて `updateShape` を呼び、すべての方向で状態がまったく変わらず、ブロックティックも予約されなければ「残っていられる」とします。
+
+- ティックは実際には予約しない。予約を記録するだけの `ScheduledTickAccess` を渡す。液体のティック（水浸しの水の流れ）は無視する
+- `updateShape` の中から呼ばれる `canSurvive` は、通常どおりの結果を返す（判定中は置き換えない）
+- 3 の `neighborChanged` は、ワールドを変えずには試せない。そのため、`neighborChanged` を持つブロック（クラス階層のどこかで定義しているもの）は対象外として、通常どおりの判定にする
+
+結果として、2回目で置けるようになるのは、ろうそくや壁の吊り看板のように「置いたあと支えを確認しない」ブロックだけです。松明・ランタン・天井から吊るす吊り看板などは、`updateShape` で支えを確認して空気に変わるので、これまでどおり支えが必要です。
 
 ### #7 看板・吊り看板
 

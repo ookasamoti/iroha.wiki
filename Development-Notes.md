@@ -45,7 +45,7 @@ neoforge/  NeoForge のエントリポイントと IPlatformHelper 実装
 | `registry` | 全レジストリ登録。`IrohaRegistration.register(registryKey)` を Fabric は初期化時に、NeoForge は `RegisterEvent` から呼ぶ |
 | `network.IrohaPayloads` | 全パケットとハンドラの一覧。各ローダーはこの一覧を登録するだけ |
 | `platform` | ローダー依存の処理（パケット送信）。`ServiceLoader` で実装を差し替える |
-| `kasuri` | 旧 Kasuri（ブロックブラシ / ブロックボックス） |
+| `blockbrush` | 旧 Kasuri（ブロックブラシ / ブロックボックス） |
 | `colorpalette` | 旧 Collarpallet + パレットブロック |
 | `mixin` | 全 Mixin（common の `iroha.mixins.json`） |
 

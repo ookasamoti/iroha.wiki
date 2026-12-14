@@ -7,7 +7,7 @@
 
 このとき必要になるのが「ある素材ブロックの、ある形のバリアント（派生）はどのブロックか」を求める処理です。逆に、ピックや塗り戻しでは「このバリアントの素材ブロックはどれか」（深層岩の丸石の階段 → 深層岩の丸石）を求めます。
 
-実装：`kasuri/item/BlockBrushPainter`（`findVariant` / `findBase` / `createReplacement`）
+実装：`blockbrush/item/BlockBrushPainter`（`findVariant` / `findBase` / `createReplacement`）
 
 ## 用語
 

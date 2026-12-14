@@ -9,13 +9,13 @@
 
 | クラス | 役割 |
 |---|---|
-| `kasuri/client/BlockBrushClient` | 右クリックの入力を設置リクエストにする（クライアント） |
+| `blockbrush/client/BlockBrushClient` | 右クリックの入力を設置リクエストにする（クライアント） |
 | `mixin/MinecraftMixin` | バニラの右クリック処理を横取りする（クライアント） |
-| `kasuri/item/BlockBrushPainter` | 権限・距離を確認して `BlockBoxPlacer` を呼ぶ（サーバー） |
-| `kasuri/item/BlockBoxPlacer` | パレットの登録内容を作る・設置する（サーバー） |
+| `blockbrush/item/BlockBrushPainter` | 権限・距離を確認して `BlockBoxPlacer` を呼ぶ（サーバー） |
+| `blockbrush/item/BlockBoxPlacer` | パレットの登録内容を作る・設置する（サーバー） |
 | `mixin/SignBlockMixin` | 看板の編集画面を開かないようにする（サーバー） |
-| `kasuri/client/model/SelectedEntryItemModel` | 手に持ったとき、選択中のブロックを描く |
-| `kasuri/client/model/BlockStateItemModel` | 状態を覚えた登録を、ブロックのモデルで描く |
+| `blockbrush/client/model/SelectedEntryItemModel` | 手に持ったとき、選択中のブロックを描く |
+| `blockbrush/client/model/BlockStateItemModel` | 状態を覚えた登録を、ブロックのモデルで描く |
 
 ## 例外処理の一覧
 

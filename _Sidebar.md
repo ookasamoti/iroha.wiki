@@ -7,3 +7,4 @@
 - [Development Notes](Development-Notes)
   - [Texture Color Analysis](Texture-Color-Analysis)
   - [Block Variant Resolution](Block-Variant-Resolution)
+  - [Block Box Placement](Block-Box-Placement)

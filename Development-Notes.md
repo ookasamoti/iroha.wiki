@@ -67,10 +67,10 @@ Fabric API のイベントに依存していた処理のうち、両ローダー
 
 ### クライアント主導の操作
 
-塗り替え・設置はクライアントが主導する。`MinecraftMixin` でツールを持っているときのバニラの `startUseItem` / `startAttack` / `continueAttack` / `pickBlockOrEntity` を横取りし、毎 tick、クロスヘアの先の座標をサーバーへ送る（`BrushPaintPayload` / `BoxPlacePayload`）。押したまま視点を動かすと、なぞったブロックを連続で処理できるのはこのため。
+塗り替え・設置はクライアントが主導する。`MinecraftMixin` でツールを持っているときのバニラの `startUseItem` / `startAttack` / `continueAttack` / `pickBlockOrEntity` を横取りし、クロスヘアの先の座標をサーバーへ送る（`BrushPaintPayload` / `BoxPlacePayload`）。
 
-- 同じボタンが前の tick から押され続けているかを `continueAction` で判定し、同じ座標への連続送信を省く
-- ブロックボックスは、ストローク中に設置したはずの座標を覚えておき、置いたブロックの上にさらに積み上がらないようにしている（1層だけ並ぶ）
+- ブロックブラシは毎 tick 呼ばれる（バニラの `rightClickDelay` を設定しないため）。押したまま視点を動かすと、なぞったブロックを連続で塗れる。同じボタンが前の tick から押され続けているかを `continueAction` で判定し、同じ座標への連続送信を省く
+- ブロックボックスは置くたびに `rightClickDelay = 4` にして、通常のブロックと同じ間隔で連続設置する。詳しくは [Block Box Placement](Block-Box-Placement) を参照
 
 サーバー側（`BlockBrushPainter`）では必ず次を確認する：メインハンドにツールを持っている、`canUseGameMasterBlocks()`（クリエイティブ + OP）、手の届く範囲、`mayInteract`。
 

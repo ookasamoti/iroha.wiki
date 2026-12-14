@@ -34,8 +34,7 @@
 | `BasePressurePlateBlock` | 感圧板（重量感圧板を含む） | `_pressure_plate` |
 | `ButtonBlock` | ボタン | `_button` |
 | `IronBarsBlock` | 板ガラス・鉄格子 | `_pane`、`_bars` |
-| `CarpetBlock` | カーペット | `_carpet` |
-| `MossyCarpetBlock` | 淡いモスのカーペット | `_carpet` |
+| `CarpetBlock`、`MossyCarpetBlock` | カーペット（淡いモスのカーペットを含む） | `_carpet` |
 | `ShelfBlock` | 棚 | `_shelf` |
 | `StandingSignBlock` | 看板 | `_sign` |
 | `WallSignBlock` | 壁の看板 | `_wall_sign` |
@@ -136,6 +135,12 @@ sourceShape = source の形（無ければ null）
   targetShape == sourceShape    → source そのもの（階段を階段で塗る）
   それ以外                       → findVariant(source, targetShape)（階段を素材ブロックで塗る）
 ```
+
+最後に、塗り替え前と後の **輪郭**（照準を合わせたときに枠で囲まれる形）を比べ、違えば塗り替えません（`hasSameShape`）。対応する形のブロックが見つからなかったときに、植木鉢でフルブロックを塗ったり、フルブロックで植木鉢を塗ったりしないためです。
+
+- 輪郭は周りのブロックを考えずに取る（フェンスのつながりなどは含めない）
+- フルブロックと、1px 低いブロック（土の道、耕地）は同じ形とみなす
+- ソウルサンドや泥は、当たり判定は低いが輪郭はフルブロックなので、フルブロックとして扱う
 
 深層岩の丸石でオークの階段を塗る場合：
 

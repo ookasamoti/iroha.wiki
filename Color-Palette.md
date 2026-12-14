@@ -65,4 +65,5 @@
 ## 関連ページ
 
 - [Block Brush](Block-Brush) / [Block Box](Block-Box) — パレットで見つけたブロックを使う
+- [Texture Color Analysis](Texture-Color-Analysis) — テクスチャの平均色の求め方
 - [Development Notes](Development-Notes) — 色解析と配置の実装

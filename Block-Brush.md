@@ -45,3 +45,4 @@
 
 - [Block Box](Block-Box) — 同じパレットで設置を行うツール
 - [Color Palette](Color-Palette) — 使うブロックを色から探す
+- [Block Variant Resolution](Block-Variant-Resolution) — 同じ形のブロックを探す仕組み

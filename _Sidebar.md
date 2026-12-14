@@ -5,3 +5,5 @@
 - [Block Box](Block-Box)
 - [Color Palette](Color-Palette)
 - [Development Notes](Development-Notes)
+  - [Texture Color Analysis](Texture-Color-Analysis)
+  - [Block Variant Resolution](Block-Variant-Resolution)

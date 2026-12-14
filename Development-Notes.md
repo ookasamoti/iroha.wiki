@@ -84,6 +84,8 @@ Fabric API のイベントに依存していた処理のうち、両ローダー
 
 ### 形の対応付け
 
+詳しくは [Block Variant Resolution](Block-Variant-Resolution) を参照。
+
 ブロックブラシの「同じ形のブロックを探す」処理は、次の順で行う。
 
 1. バニラの `BlockFamilies` から、素材ブロックの同じ形のバリアントを探す
@@ -110,6 +112,8 @@ Fabric API のイベントに依存していた処理のうち、両ローダー
 「完了」での並べ直しは、記録しておいた色データを使うので、クライアントでの再解析は不要。
 
 ### 色の解析
+
+詳しくは [Texture Color Analysis](Texture-Color-Analysis) を参照。
 
 - テクスチャの1フレーム目について、完全に透明なピクセルを除いた平均色を取る（半透明は不透明として扱う）
 - tint のある面（草・葉など）は、`BlockColors` の tint を掛けてから使う
